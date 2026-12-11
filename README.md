@@ -1,13 +1,13 @@
 # NotiMail 📧
 
-**Version 2.0 is here!**
+**Version 2.0.3**
 
 Stay connected without constantly draining your battery. Introducing **NotiMail** – the future of server-side email notifications that supports multiple push providers, multiple email accounts, a web interface for monitoring, Prometheus metrics, dynamic configuration reload, and robust startup checks!
 
 ## What's New in 2.0 🚀
 - **Web Interface (Flask)**: Securely monitor your email accounts, view real-time status, logs, and configuration via a browser.
 - **Prometheus Metrics**: Export detailed email processing metrics (emails processed, notifications sent, processing time, errors) for monitoring and alerting.
-- **Dynamic Configuration Reload**: Reload your configuration on the fly (via SIGHUP) without needing to restart the script.
+- **Configuration Reload**: Reload the web API key and configuration view with SIGHUP.
 - **Enhanced Logging**: Efficient log management with rotation and an integrated web interface to view recent logs.
 - **Robust Startup Checks**: Immediate tests on log file writing, database operations, and test notifications with errors printed to both stdout and log.
 - **Backward Compatibility**: All features from previous versions are still supported.
@@ -16,11 +16,11 @@ Stay connected without constantly draining your battery. Introducing **NotiMail*
 - **Multi-Account Monitoring**: Monitor multiple email accounts and folders seamlessly.
 - **Email Processing & Notification**: Automatically process new emails and send notifications containing the sender and subject.
 - **Multiple Push Providers**: Support for NTFY, Gotify, Pushover, and Apprise (if installed) notifications.
-- **Database Integration**: Uses SQLite3 to track processed emails and avoid duplicate notifications.
+- **Database Integration**: SQLite tracks delivery by mailbox, IMAP UID and destination. Failed deliveries stay queued and are retried while the mailbox is monitored.
 - **Metrics & Monitoring**: Export valuable metrics to Prometheus for detailed insights.
 - **Thread-Safe Processing**: Handles multiple accounts and folders concurrently using threading.
 - **Web Interface**: Provides secure endpoints to check account status, view logs, and inspect configuration.
-- **Dynamic Config Reload**: Change settings on the fly without stopping the service.
+- **Configuration Reload**: Update the web API key and configuration view without stopping the service.
 - **CLI Options**: Options like `--print-config`, `--test-config`, and `--list-folders` help verify and troubleshoot your setup.
 - **Startup Error Reporting**: Startup errors are logged and also printed to stdout for immediate feedback.
 
@@ -86,16 +86,22 @@ Stay connected without constantly draining your battery. Introducing **NotiMail*
   - Email processing time
   - Total errors encountered
 
-- **Dynamic Configuration Reload**:  
-  Send a SIGHUP signal to the running process to reload the configuration without restarting:
+- **Configuration Reload**:
+  Send SIGHUP to reload the web API key and the configuration shown by `/config`. Restart NotiMail after changing accounts, providers, database paths, logging settings or listener addresses.
     ```bash
     kill -SIGHUP <process_id>
     ```
 
 - **CLI Options**:  
   - `--print-config`: Print the current configuration.
-  - `--test-config`: Run tests for connectivity and notification providers.
-  - `--list-folders`: List all available IMAP folders for each email account.
+  - `--test-config`: Test IMAP connectivity and send a notification to each configured destination. Returns a nonzero exit status on failure.
+  - `--list-folders`: List all available IMAP folders for each email account. Returns a nonzero exit status if any account fails.
+
+## Upgrading from 2.0.2 or earlier
+
+NotiMail keeps the old SQLite history and creates a new delivery table. The old entries lack folder and provider information, so messages that are still unread may trigger another notification on the first scan.
+
+Sender and subject are kept in SQLite while a delivery is pending. A provider may accept a request just before the connection drops or the process stops. In that case the next attempt can repeat the notification.
 
 ## Troubleshooting
 
@@ -109,7 +115,7 @@ Stay connected without constantly draining your battery. Introducing **NotiMail*
   Double-check the syntax of `config.ini` or use the `--test-config` option to validate your setup.
 
 - **Startup Errors**:  
-  Errors during startup (log file, database, or test notification) will be printed to both stdout and the log. Address these immediately as the program will exit if they occur.
+  NotiMail exits if it cannot write to the log or database. A failed startup test notification is logged as a warning.
 
 ## Changelog
 For a detailed list of changes, please refer to the [CHANGELOG.md](CHANGELOG.md).

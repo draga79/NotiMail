@@ -1,3 +1,12 @@
+### Version 2.0.3
+
+- Set timeouts for ntfy, Pushover and Gotify requests and let each mailbox run independently.
+- Retry failed deliveries from SQLite without resending to destinations already marked as delivered.
+- Track IMAP UIDs by server, account, folder and UIDVALIDITY. The old SQLite history is preserved, but unread mail may be notified again after upgrading.
+- Keep the service running when a monitor thread exits and log reconnect failures with a traceback.
+- Keep the last valid web configuration if SIGHUP cannot reload the file.
+- Fix IMAP checks in `--test-config` and `--list-folders` and report failures in the exit status.
+
 ### Version 2.0.2
 
 #### New Features:

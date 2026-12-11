@@ -21,7 +21,7 @@ A web interface (via Flask) to display status, logs, and configuration.
 .IP "*"
 Prometheus metrics export for detailed monitoring (emails processed, notifications sent, processing time, errors).
 .IP "*"
-Dynamic configuration reload via SIGHUP (without restarting the service).
+Reload the web API key and configuration view via SIGHUP.
 .IP "*"
 Robust startup checks with errors printed both to stdout and to the log.
 .RE
@@ -35,7 +35,8 @@ Specify the path to the configuration file. Defaults to \fIconfig.ini\fR.
 Print the current configuration from the \fIconfig.ini\fR file.
 .TP
 \fB--test-config\fR
-Test the configuration settings, including connectivity and notification providers.
+Test IMAP connectivity and the configured notification providers.
+Exit with a nonzero status on failure.
 .TP
 \fB--list-folders\fR
 List all the IMAP folders of the configured mailboxes.
@@ -147,7 +148,8 @@ Testing database operations.
 .IP "*"
 Sending a test notification via global providers.
 .RE
-If any startup check fails, an error message is printed to stdout and logged, and the program exits.
+Log and database write failures prevent startup.
+A failed test notification is logged as a warning.
 .P
 When enabled, the web interface provides:
 .RS
@@ -171,8 +173,17 @@ Time spent processing emails.
 Total number of errors encountered.
 .RE
 
+.SH DELIVERY
+SQLite tracks deliveries per mailbox and destination.
+Failed deliveries are retried while the mailbox is monitored.
+Sender and subject are stored while delivery is pending.
+.P
+On upgrade from 2.0.2 or earlier, unread messages may trigger another
+notification because the old database lacks folder and destination information.
 .SH SIGNALS
-NotiMail supports dynamic configuration reload. Sending a SIGHUP signal to the running process reloads \fIconfig.ini\fR without restarting the service:
+SIGHUP reloads the web API key and the configuration shown by /config.
+Restart NotiMail after changing accounts, providers, database paths, logging
+settings or listener addresses.
 .P
     kill -SIGHUP <process_id>
 .P
